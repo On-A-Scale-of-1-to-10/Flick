@@ -1,0 +1,221 @@
+# Flick — Spec
+
+*Status: agreed design, v1 · 2026-12-12*
+
+Flick is a native macOS menu-bar utility. Long-press the middle mouse button on a file in Finder or on the Desktop and a radial menu appears at the cursor, offering conversions that fit the file type (documents → PDF, video → YouTube/proxy, images → email-ready/crop, and more). Everything runs silently in the background.
+
+**Guiding principle:** invisible by default. No windows, no apps stealing focus. The only regular feedback is the menu-bar progress ring and a "done" notification.
+
+---
+
+## 1. Platform & distribution
+
+| Decision | Choice |
+|---|---|
+| Audience | Me + my team. Not sold, not on the Mac App Store (the sandbox would block ffmpeg and Apple Events). |
+| Repo | Public GitHub, **GPL-3.0** (required because ffmpeg is bundled with x264). |
+| Language / UI | Swift, AppKit + SwiftUI. Menu-bar app (`LSUIElement`), no Dock icon. |
+| Hardware | **Apple Silicon only** (arm64). |
+| OS | **macOS 14 Sonoma+**. Liquid Glass on macOS 26 Tahoe, falling back to `NSVisualEffectView` frosted glass on 14/15. |
+| Signing | **No paid Apple Developer account.** Every release is signed with one stable self-signed code-signing certificate, so macOS privacy permissions (TCC) persist across updates. Not notarized. |
+| Install | Download from GitHub Releases. Teammates click "Open Anyway" once (System Settings → Privacy & Security). The README includes a one-line install script. |
+| Updates | Check GitHub Releases and show a "new version available" notice. No silent auto-install. |
+| ffmpeg | **Bundled** static arm64 build (~80 MB) inside the app bundle, so every Mac runs the same version. |
+
+### Permissions required (one-time prompts)
+- **Accessibility / Input Monitoring:** global event tap for the middle-button long-press and the hotkey.
+- **Automation (Apple Events):** Finder (read selection), Keynote, Pages.
+- **Notifications.**
+
+The first launch includes an onboarding step that walks through granting these.
+
+---
+
+## 2. Invocation & targeting
+
+- **Primary trigger:** long-press the **middle mouse button**.
+  - Only triggers when **Finder or the Desktop** is under the cursor; everywhere else the middle button behaves normally.
+  - A **short** middle-click is passed through unchanged (e.g. open link in new tab).
+  - Hold threshold is configurable (default ~250 ms).
+- **Fallback trigger:** **⌃⌥Space** (configurable), for trackpads and laptops.
+- **Interaction:**
+  - **Hold → flick → release** runs the slice under the cursor.
+  - **Tap (quick press/release)** keeps the menu open. Then click, use arrow or number keys + Return, and Escape to close.
+- **Target resolution (works like right-click):**
+  - The file under the cursor is part of the current selection → act on the **whole selection**.
+  - The file under the cursor isn't selected → select it and act on **just that file**.
+  - The file under the cursor can't be determined via Accessibility → fall back to the current Finder selection.
+- **Mixed selections:** the root ring shows **one slice per type group** ("2 images ▸", "1 video ▸", "1 Keynote ▸") plus an **"Any file" slice**. Each group slice opens that type's ring, and its actions apply only to those files.
+- **Same-type multi-select:** treated as a single **batch**.
+
+---
+
+## 3. Radial menu design
+
+- As native to Apple's design language as possible: SF Symbols, system materials, system accent color, light/dark aware. Follows the Human Interface Guidelines.
+- About **280 px** in diameter, centered on the cursor, shifted inward near screen edges.
+- **Max 8 slices per ring**, each with an icon and a short label.
+- **Center hub:** shows the target ("Pitch.key", "30 images"). While a slice is hovered it previews the result ("→ 2000 px JPEG, ~400 KB").
+- **Submenus swap in place** (no outward rings). The center becomes a back button.
+- **Fixed slice positions** for muscle memory, even if that leaves gaps:
+  - **Top:** primary conversion
+  - **Right:** share/email
+  - **Left:** crop/trim
+  - **Bottom:** More…
+- Strong highlight on the hovered slice. Appear/transition animation ~120 ms.
+- **Modifier:** holding **⌥** while choosing an action opens its adjust panel where one exists (currently crop).
+- **Repeat last action:** flicking toward the center re-runs the previous action on the new target.
+
+---
+
+## 4. Output, jobs & feedback
+
+- **Output location:** next to the original, with a suffix: `Pitch.pdf`, `Shot_email.jpg`, `Clip_youtube.mp4`. If the name is taken, add `-2`, `-3`, and so on.
+- **Never overwrite originals.** In-place actions (e.g. strip metadata) move the original to the **Trash** so it can be recovered.
+- **Job queue:**
+  - Video and audio jobs run **one at a time** (hardware encoder bound).
+  - Image and PDF jobs run **in parallel**.
+  - Document jobs run one at a time (they drive Keynote/Pages).
+- **Progress:** the menu-bar icon shows a **progress ring**. Clicking it lists jobs with % and time remaining, plus ✕ to cancel.
+- **Success:** a notification; clicking it **reveals the file in Finder**. Batches get one notification ("30 images done").
+- **Failure:** **always** a notification with a plain-language reason ("Couldn't convert Pitch.pptx: missing font 'Gotham'"). Clicking it shows details and the log.
+- **Partial output** from failed or cancelled jobs is deleted.
+- **Sleep:** the app holds a power assertion while encoding.
+- **Quit:** asks "N jobs running, quit anyway?" if jobs are active.
+
+---
+
+## 5. v1 actions
+
+### Documents (.key, .pptx, .ppt, .docx, .doc, .pages)
+- **→ PDF:** drives **Keynote** (.key/.pptx/.ppt) or **Pages** (.docx/.doc/.pages) via Apple Events.
+  - The app is launched **hidden, without activating**, and never takes focus. Quit afterward only if Flick launched it.
+  - If the app is already open with the user's documents, only close documents Flick opened. Don't touch the user's windows.
+  - Known visible sign: the app's Dock icon may appear for a few seconds (accepted).
+  - Auto-dismiss import/missing-font dialogs where possible. Hard **timeout** → fail with a notification.
+  - **Warn when fonts are missing** (the main cause of bad output).
+- No LibreOffice in v1.
+
+### Video (.mov, .mp4, .m4v, .mxf, .avi, .mkv …)
+Encoding defaults to **VideoToolbox (hardware)**. Each YouTube preset also has a **"max quality (slow)"** variant that uses libx264.
+
+YouTube reference bitrates (SDR, from YouTube's published upload guidance):
+
+| Resolution | 24/25/30 fps | 48/50/60 fps |
+|---|---|---|
+| 2160p | 35–45 Mbps | 53–68 Mbps |
+| 1440p | 16 Mbps | 24 Mbps |
+| 1080p | 8 Mbps | 12 Mbps |
+| 720p | 5 Mbps | 7.5 Mbps |
+
+- The x264 variants use these numbers. **Hardware presets use about 1.5×** to compensate for lower encoder efficiency.
+- Common settings:
+  - MP4 container with `+faststart`
+  - H.264 High profile, 4:2:0, BT.709 tags
+  - keep the **native frame rate**, deinterlace interlaced sources
+  - **never upscale**
+  - AAC-LC 48 kHz, 384 kbps stereo / 512 kbps 5.1
+
+**Main ring:**
+1. **YouTube (source size)**: keeps the source resolution and frame rate.
+2. **YouTube 1080p**: downscales larger sources to 1080p.
+3. **Compress to size…**: target picker (25 MB email/Slack, 100 MB, custom). Computes bitrate from duration (2-pass where using x264).
+4. **Extract audio**: WAV (PCM) or MP3 320k.
+5. **Thumbnail frame**: midpoint frame → JPEG (option to pick a timestamp).
+
+**More…:**
+6. **ProRes 422 Proxy** (for Resolve/Premiere editing).
+7. **Vertical 9:16**: center crop, max 1080×1920.
+
+### Audio (.wav, .aif, .mp3, .m4a, .flac)
+- **Match loudness:** −14 LUFS (YouTube/streaming) or −23 LUFS (broadcast, EBU R128). Uses ffmpeg `loudnorm`, two-pass.
+
+### Images (.png, .jpg, .heic, .tiff, .webp, .gif …)
+- **Email-ready:**
+  - Longest side capped at **2000 px** (never upscale).
+  - **Automatic photo/screenshot detection:**
+    - photo → **JPEG ~82%**
+    - screenshot/flat graphic → **compressed PNG with reduced colors**
+  - Target **under ~500 KB**.
+  - Convert to **sRGB**.
+  - **Strip GPS/EXIF**, apply orientation to the pixels.
+  - **Keep transparency** (never flatten to black).
+  - Size cap and quality are configurable in Settings.
+- **Crop:**
+  - **Default (quick flick):** automatic crop centered on the subject or face via **Vision** saliency/face detection. Saved immediately, no UI.
+  - **⌥ + choose:** opens a small floating crop panel with the box pre-placed (drag to adjust, Return to save, Escape to cancel).
+  - **Batches are always automatic.**
+  - Presets (**check each against the platform's current specs before building**):
+    - Instagram square 1080×1080, portrait 1080×1350, story/Reel 1080×1920
+    - YouTube thumbnail 1280×720
+    - LinkedIn / X 1200×627, 1600×900
+    - Facebook cover 1640×624
+    - **Custom…** (W×H or ratio)
+- **HEIC → JPG**
+- **Strip metadata** (no resize; original to the Trash)
+- **Remove background:** Vision foreground mask → transparent PNG, on-device.
+
+### PDF
+- **Merge selected PDFs** (in Finder selection order; option to sort by name).
+- **Compress PDF** (downsample images for email).
+
+### Any file
+- **Repeat last action**
+- **Zip**
+- **Copy path(s)**
+
+---
+
+## 6. Custom actions
+
+- Folder: `~/Library/Application Support/Flick/Actions/`. Shared team presets live in the repo's `presets/` folder.
+- One file per action (JSON or YAML) declaring:
+  - `name`, `icon` (SF Symbol)
+  - `types` (UTIs or extensions)
+  - `ring` and optional `position`
+  - `command`: **a single executable plus an argument array**, not a shell string; no shell scripts in v1
+  - output suffix/extension
+  - whether it's video-class (serial queue) or parallel
+- Placeholders: `{input}`, `{output}`, `{basename}`, `{dir}`, `{ext}`, plus probed metadata such as `{width}`, `{height}`, `{fps}`, `{duration}`.
+- `ffmpeg` resolves to the bundled binary.
+- **The built-in video and audio presets use this same format**, so they can be tweaked without rebuilding.
+- Image and document actions that need Apple frameworks (Vision, Keynote/Pages automation) remain built-in Swift.
+- The folder is watched; new files appear in the ring immediately. Custom actions are marked as custom in the UI.
+
+### Example
+```json
+{
+  "name": "ProRes Proxy",
+  "icon": "film.stack",
+  "types": ["public.movie"],
+  "ring": "video.more",
+  "queue": "serial",
+  "suffix": "_proxy",
+  "ext": "mov",
+  "command": ["ffmpeg", "-i", "{input}", "-c:v", "prores_videotoolbox", "-profile:v", "proxy", "-c:a", "pcm_s16le", "{output}"]
+}
+```
+
+---
+
+## 7. Settings (standard macOS Settings window)
+- Trigger: middle-button hold duration, fallback hotkey.
+- Email-ready: max dimension, quality/target size.
+- Custom actions folder (reveal / reload).
+- Launch at login.
+- Permissions status with "Fix" buttons.
+
+---
+
+## 8. Later (not v1)
+Trim (needs a panel) · Captions/.srt via on-device Whisper (~500 MB model) · OCR searchable PDF · GIF from clip · WebP in/out · Split PDF · Rename with date prefix · LibreOffice fallback for .docx/.pptx (fully invisible) · HEVC presets · cross-type "Make shareable" · rename the app if a better name comes along.
+
+---
+
+## 9. Open items to verify during build
+- Confirm the social crop sizes against each platform's current specs.
+- Confirm "Flick" doesn't clash with existing macOS apps or GitHub projects.
+- Confirm that Keynote/Pages hidden launch + Apple Events export never activates the app on macOS 14–26.
+- Confirm that self-signed certificate signing keeps TCC permissions across updates on macOS 14–26.
+- Check that Accessibility can reliably identify the file under the cursor in icon, list, column and gallery views and on the Desktop.
+- Liquid Glass needs the macOS 26 SDK (Xcode 26). The build Mac currently has only Command Line Tools (Swift 5.10, macOS 14.4 SDK), so until Xcode is installed the menu uses the `NSVisualEffectView` fallback everywhere.
