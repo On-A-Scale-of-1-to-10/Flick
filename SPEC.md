@@ -56,7 +56,7 @@ The first launch includes an onboarding step that walks through granting these.
 - About **280 px** in diameter, centered on the cursor, shifted inward near screen edges.
 - **Max 8 slices per ring**, each with an icon and a short label.
 - **Center hub:** shows the target ("Pitch.key", "30 images"). While a slice is hovered it previews the result ("→ 2000 px JPEG, ~400 KB").
-- **Submenus swap in place** (no outward rings). The center becomes a back button.
+- **Submenus swap in place** (no outward rings). The center becomes a back button. While still holding, resting on a submenu slice for ~350 ms opens it so the flick can continue; releasing on one opens it and keeps the menu open.
 - **Fixed slice positions** for muscle memory, even if that leaves gaps:
   - **Top:** primary conversion
   - **Right:** share/email
@@ -64,7 +64,7 @@ The first launch includes an onboarding step that walks through granting these.
   - **Bottom:** More…
 - Strong highlight on the hovered slice. Appear/transition animation ~120 ms.
 - **Modifier:** holding **⌥** while choosing an action opens its adjust panel where one exists (currently crop).
-- **Repeat last action:** flicking toward the center re-runs the previous action on the new target.
+- **Repeat last action:** shown as a "Repeat: <action>" slice in the More… / Any file ring when the last action fits the new target. *Deviation, needs your call:* "flick toward the center" can't be told apart from "tap (release in the hub) keeps the menu open", so the center gesture isn't used for repeat.
 
 ---
 
@@ -119,23 +119,23 @@ YouTube reference bitrates (SDR, from YouTube's published upload guidance):
 **Main ring:**
 1. **YouTube (source size)**: keeps the source resolution and frame rate.
 2. **YouTube 1080p**: downscales larger sources to 1080p.
-3. **Compress to size…**: target picker (25 MB email/Slack, 100 MB, custom). Computes bitrate from duration (2-pass where using x264).
+3. **Compress to size…**: target picker (25 MB email/Slack, 100 MB, custom). Computes bitrate from duration. Always x264 2-pass (VideoToolbox can't hit a size reliably); lowers the resolution when the bitrate gets small (1080 → 720 → 540 → 360 short side).
 4. **Extract audio**: WAV (PCM) or MP3 320k.
-5. **Thumbnail frame**: midpoint frame → JPEG (option to pick a timestamp).
+5. **Thumbnail frame**: midpoint frame → JPEG (option to pick a timestamp — not built yet).
 
 **More…:**
 6. **ProRes 422 Proxy** (for Resolve/Premiere editing).
 7. **Vertical 9:16**: center crop, max 1080×1920.
 
 ### Audio (.wav, .aif, .mp3, .m4a, .flac)
-- **Match loudness:** −14 LUFS (YouTube/streaming) or −23 LUFS (broadcast, EBU R128). Uses ffmpeg `loudnorm`, two-pass.
+- **Match loudness:** −14 LUFS (YouTube/streaming) or −23 LUFS (broadcast, EBU R128). Uses ffmpeg `loudnorm`, two-pass, linear gain, −1 dBTP. Output keeps the input format (lossy sources re-encoded at 320k MP3 / 256k AAC).
 
 ### Images (.png, .jpg, .heic, .tiff, .webp, .gif …)
 - **Email-ready:**
   - Longest side capped at **2000 px** (never upscale).
   - **Automatic photo/screenshot detection:**
     - photo → **JPEG ~82%**
-    - screenshot/flat graphic → **compressed PNG with reduced colors**
+    - screenshot/flat graphic → **compressed PNG with reduced colors** (v1 shrinks the pixels instead; palette reduction isn't built yet)
   - Target **under ~500 KB**.
   - Convert to **sRGB**.
   - **Strip GPS/EXIF**, apply orientation to the pixels.
@@ -152,7 +152,7 @@ YouTube reference bitrates (SDR, from YouTube's published upload guidance):
     - Facebook cover 1640×624
     - **Custom…** (W×H or ratio)
 - **HEIC → JPG**
-- **Strip metadata** (no resize; original to the Trash)
+- **Strip metadata** (no resize; original to the Trash). Keeps only the orientation tag. Lossless for PNG/TIFF; JPEG/HEIC are re-encoded at 95%.
 - **Remove background:** Vision foreground mask → transparent PNG, on-device.
 
 ### PDF
@@ -177,7 +177,14 @@ YouTube reference bitrates (SDR, from YouTube's published upload guidance):
   - output suffix/extension
   - whether it's video-class (serial queue) or parallel
 - Placeholders: `{input}`, `{output}`, `{basename}`, `{dir}`, `{ext}`, plus probed metadata such as `{width}`, `{height}`, `{fps}`, `{duration}`.
-- `ffmpeg` resolves to the bundled binary.
+- `ffmpeg` resolves to the bundled binary (falls back to Homebrew's when no static build was bundled).
+- Additions made while building:
+  - `command` may also be an array of commands run in order (multi-pass), e.g. x264 2-pass.
+  - Extra placeholders: `{half_duration}`, `{youtube_kbps}`, `{youtube_hw_kbps}` (1.5×), `{youtube_1080_kbps}`, `{youtube_1080_hw_kbps}`, `{audio_kbps}` (384 stereo / 512 surround), `{sample_rate}`, `{passlog}`.
+  - Optional `id`, `preview` (hub text) and `position` (`top`, `topRight`, `right`, … `topLeft`).
+  - `ring` values: `<type>.main` / `<type>.more` for `video`, `audio`, `image`, `pdf`, `document`, plus `any.main` and `video.audio` (the Extract audio submenu).
+  - A user file with the same `id` as a built-in preset replaces it.
+  - JSON only in v1 (no YAML).
 - **The built-in video and audio presets use this same format**, so they can be tweaked without rebuilding.
 - Image and document actions that need Apple frameworks (Vision, Keynote/Pages automation) remain built-in Swift.
 - The folder is watched; new files appear in the ring immediately. Custom actions are marked as custom in the UI.
@@ -199,7 +206,7 @@ YouTube reference bitrates (SDR, from YouTube's published upload guidance):
 ---
 
 ## 7. Settings (standard macOS Settings window)
-- Trigger: middle-button hold duration, fallback hotkey.
+- Trigger: middle-button hold duration, fallback hotkey (on/off; ⌃⌥Space can't be rebound yet).
 - Email-ready: max dimension, quality/target size.
 - Custom actions folder (reveal / reload).
 - Launch at login.
@@ -214,10 +221,14 @@ Trim (needs a panel) · Captions/.srt via on-device Whisper (~500 MB model) · O
 
 ## 9. Open items to verify during build
 - Confirm the social crop sizes against each platform's current specs.
+  - 2026-12-12 web check (mostly third-party guides, not platform pages): Instagram 1080×1080, 1080×1350 and 1080×1920 confirmed, though some 2026 guides now recommend 3:4 (1080×1440) for portrait. YouTube thumbnail 1280×720 confirmed on YouTube Help. Link previews are usually given as 1200×630 (1.91:1) rather than 1200×627. Facebook's cover is shown at 851×315; 1640×624 and X 1600×900 weren't confirmed. Sizes left unchanged pending your call.
 - Confirm "Flick" doesn't clash with existing macOS apps or GitHub projects.
 - Confirm that Keynote/Pages hidden launch + Apple Events export never activates the app on macOS 14–26.
 - Confirm that self-signed certificate signing keeps TCC permissions across updates on macOS 14–26.
   - macOS 26.6: signing with the "Flick Signing" cert gives a designated requirement of bundle ID + certificate leaf, and Accessibility survived rebuilds with changed code. An entry granted to an older ad-hoc build doesn't match and must be cleared first (`tccutil reset Accessibility io.github.on-a-scale-of-1-to-10.flick`). Still to check: macOS 14/15, and an update installed over an older copy on a teammate's Mac.
 - Check that Accessibility can reliably identify the file under the cursor in icon, list, column and gallery views and on the Desktop.
-  - macOS 26.6: works in list, icon, column and gallery views. The file URL sits on the item's name field/image as a file-reference `AXURL`. Selection comes from the view's `AXSelectedRows`/`AXSelectedChildren`, and setting that attribute selects the held item. Gallery's large preview has no URL, so it falls back to the Finder selection (which is what it shows). Desktop not yet checked.
+  - macOS 26.6: works in list, icon, column and gallery views. The file URL sits on the item's name field/image as a file-reference `AXURL`. Selection comes from the view's `AXSelectedRows`/`AXSelectedChildren`, and setting that attribute selects the held item. Gallery's large preview has no URL, so it falls back to the Finder selection (which is what it shows). Desktop not yet checked. When nothing identifiable is under the cursor, the Finder selection is read over Apple Events, which needs Automation permission for Finder.
+- Keynote/Pages export is written but **untested**: running it needs Flick's Automation permission, granted by a person. Scripts compile against both apps' dictionaries. Font warnings only work for .docx/.pptx (Keynote/Pages files don't expose fonts).
+- ⌃⌥Space is macOS's default "Select next input source" shortcut. It only clashes for people with more than one input source, but it may be worth a different default.
+- ffmpeg isn't bundled yet: a static arm64 build has to be supplied (`FFMPEG_DIR=… ./scripts/build-app.sh`). Homebrew's links 36 dylibs and can't be shipped.
 - Liquid Glass needs the macOS 26 SDK (Xcode 26). The build Mac currently has only Command Line Tools (Swift 5.10, macOS 14.4 SDK), so until Xcode is installed the menu uses the `NSVisualEffectView` fallback everywhere.
