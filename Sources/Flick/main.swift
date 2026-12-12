@@ -54,9 +54,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 }
 
+if let i = CommandLine.arguments.firstIndex(of: "--debug-ax") {
+    let a = CommandLine.arguments
+    // Pairs of numbers after the flag: X Y [X Y …]
+    let numbers = a[(i + 1)...].compactMap(Double.init)
+    for k in stride(from: 0, to: numbers.count - 1, by: 2) { AXDebug.dump(x: numbers[k], y: numbers[k + 1]) }
+    exit(0)
+}
+
+if let i = CommandLine.arguments.firstIndex(of: "--run") {
+    Prefs.registerDefaults()
+    exit(ActionRegistry.runFromCommandLine(Array(CommandLine.arguments[(i + 1)...])))
+}
+
 if CommandLine.arguments.contains("--self-test") {
     HoldState.selfTest()
     SlicePosition.selfTest()
+    Output.selfTest()
+    CropActions.selfTest()
     exit(0)
 }
 

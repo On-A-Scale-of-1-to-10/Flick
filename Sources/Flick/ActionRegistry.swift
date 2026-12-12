@@ -1,0 +1,40 @@
+import Foundation
+
+/// Every action by id: built-ins plus the custom/preset JSON actions loaded at runtime.
+enum ActionRegistry {
+    static var builtIns: [Action] {
+        [ImageActions.emailReady, ImageActions.toJPEG, ImageActions.stripMetadata, ImageActions.removeBackground,
+         FileActions.mergePDFs, FileActions.mergePDFsByName, FileActions.compressPDF, FileActions.zip, FileActions.copyPaths]
+            + CropActions.presets.map(CropActions.action)
+    }
+
+    static func find(_ id: String) -> Action? {
+        builtIns.first { $0.id == id }
+    }
+
+    /// `Flick --run <action-id> <file>…`: runs one action synchronously and prints what it made. Exit 1 on failure.
+    static func runFromCommandLine(_ args: [String]) -> Int32 {
+        guard args.count >= 2, let action = find(args[0]) else {
+            print("usage: Flick --run <action-id> <file>…\nactions: \(builtIns.map(\.id).joined(separator: " "))")
+            return 2
+        }
+        let files = args.dropFirst().map { URL(fileURLWithPath: $0).standardizedFileURL }
+        if let immediate = action.immediate {
+            immediate(files)
+            print("ok")
+            return 0
+        }
+        let groups = action.batch ? [files] : files.map { [$0] }
+        var failed = false
+        for group in groups {
+            let (outputs, error) = JobCenter.shared.runNow(action, files: group)
+            if let error {
+                print("FAILED \(group.map(\.lastPathComponent).joined(separator: ",")): \(error.localizedDescription)")
+                failed = true
+            } else {
+                outputs.forEach { print($0.path) }
+            }
+        }
+        return failed ? 1 : 0
+    }
+}
