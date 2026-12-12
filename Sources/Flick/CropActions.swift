@@ -7,7 +7,7 @@ enum CropActions {
         let id: String, title: String, width: Int, height: Int
     }
 
-    // Checked against each platform's published sizes on 2026-12-12 (SPEC §9).
+    // Sizes from SPEC §5; not yet re-checked against the platforms' current specs (SPEC §9).
     static let presets: [Preset] = [
         Preset(id: "ig-square", title: "Instagram square", width: 1080, height: 1080),
         Preset(id: "ig-portrait", title: "Instagram portrait", width: 1080, height: 1350),

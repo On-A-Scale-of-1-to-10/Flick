@@ -24,7 +24,20 @@ enum ActionRegistry {
             print("usage: Flick --run <action-id> <file>…\nactions: \(all.map(\.id).joined(separator: " "))")
             return 2
         }
-        let files = args.dropFirst().map { URL(fileURLWithPath: $0).standardizedFileURL }
+        var files = args.dropFirst().map { URL(fileURLWithPath: $0).standardizedFileURL }
+        // `--queue [--cancel-after S]`: go through JobCenter (queues, notifications, cleanup) like the app does.
+        if let q = CommandLine.arguments.firstIndex(of: "--queue") {
+            files.removeAll { ["--queue", "--cancel-after"].contains($0.lastPathComponent) || Double($0.lastPathComponent) != nil }
+            Notifier.shared.setUp()
+            JobCenter.shared.submit(action, files: files)
+            if let c = CommandLine.arguments.firstIndex(of: "--cancel-after"), let s = Double(CommandLine.arguments[c + 1]) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + s) { JobCenter.shared.cancelAll() }
+            }
+            _ = q
+            while JobCenter.shared.isBusy { RunLoop.main.run(until: Date().addingTimeInterval(0.2)) }
+            RunLoop.main.run(until: Date().addingTimeInterval(1))  // let the notification post
+            return 0
+        }
         if let immediate = action.immediate {
             immediate(files)
             print("ok")

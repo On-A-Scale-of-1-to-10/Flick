@@ -281,7 +281,12 @@ final class JobCenter {
     private func perform(_ ctx: JobContext) -> Error? {
         defer {
             ctx.outputs.forEach(Output.release)
-            ctx.scratch.forEach { try? FileManager.default.removeItem(at: $0) }
+            // Tools derive extra files from a scratch name (x264 writes <name>-0.log and .mbtree), so clear by prefix.
+            let tmp = FileManager.default.temporaryDirectory
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: tmp.path)) ?? []
+            for prefix in ctx.scratch.map({ $0.deletingPathExtension().lastPathComponent }) {
+                names.filter { $0.hasPrefix(prefix) }.forEach { try? FileManager.default.removeItem(at: tmp.appendingPathComponent($0)) }
+            }
         }
         do {
             // No cancel check after a successful perform: in-place actions list the original's path as output.
