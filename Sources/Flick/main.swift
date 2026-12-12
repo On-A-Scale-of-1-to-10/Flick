@@ -1,26 +1,31 @@
 import AppKit
+import os
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private let trigger = MiddleClickTrigger()
+    private let menu = RadialMenu()
+    private let log = Logger(subsystem: "io.github.on-a-scale-of-1-to-10.flick", category: "menu")
     private var accessibilityItem: NSMenuItem!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        setIcon(filled: false)
+        statusItem.button?.image = NSImage(systemSymbolName: "circle.circle", accessibilityDescription: "Flick")
 
-        let menu = NSMenu()
+        let statusMenu = NSMenu()
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
-        menu.addItem(withTitle: "Flick \(version)", action: nil, keyEquivalent: "")
-        accessibilityItem = menu.addItem(withTitle: "Grant Accessibility Access…", action: #selector(openAccessibilitySettings), keyEquivalent: "")
+        statusMenu.addItem(withTitle: "Flick \(version)", action: nil, keyEquivalent: "")
+        accessibilityItem = statusMenu.addItem(withTitle: "Grant Accessibility Access…", action: #selector(openAccessibilitySettings), keyEquivalent: "")
         accessibilityItem.target = self
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Quit Flick", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        statusItem.menu = menu
+        statusMenu.addItem(.separator())
+        statusMenu.addItem(withTitle: "Quit Flick", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        statusItem.menu = statusMenu
 
-        // Until the radial menu exists, the filled icon shows the trigger firing.
-        trigger.onTrigger = { [weak self] _ in self?.setIcon(filled: true) }
-        trigger.onRelease = { [weak self] _ in self?.setIcon(filled: false) }
+        trigger.onTrigger = { [weak self] _ in
+            guard let self else { return }
+            self.menu.show(items: placeholderItems(), hubTitle: "Flick", at: NSEvent.mouseLocation)
+        }
+        trigger.onRelease = { [weak self] _ in self?.menu.release() }
 
         let prompt = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
         AXIsProcessTrustedWithOptions(prompt)
@@ -36,8 +41,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func setIcon(filled: Bool) {
-        statusItem.button?.image = NSImage(systemSymbolName: filled ? "circle.circle.fill" : "circle.circle", accessibilityDescription: "Flick")
+    // shortcut: fixed slices that only log, until target resolution and real actions exist.
+    private func placeholderItems() -> [RadialItem] {
+        [(SlicePosition.top, "PDF", "doc.richtext"), (.right, "Share", "square.and.arrow.up"),
+         (.left, "Crop", "crop"), (.bottom, "More…", "ellipsis.circle")].map { position, title, symbol in
+            RadialItem(position: position, title: title, symbol: symbol) { [log] in log.info("ran \(title, privacy: .public)") }
+        }
     }
 
     @objc private func openAccessibilitySettings() {
@@ -47,6 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 if CommandLine.arguments.contains("--self-test") {
     HoldState.selfTest()
+    SlicePosition.selfTest()
     exit(0)
 }
 

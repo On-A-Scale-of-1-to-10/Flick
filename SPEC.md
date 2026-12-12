@@ -217,5 +217,6 @@ Trim (needs a panel) · Captions/.srt via on-device Whisper (~500 MB model) · O
 - Confirm "Flick" doesn't clash with existing macOS apps or GitHub projects.
 - Confirm that Keynote/Pages hidden launch + Apple Events export never activates the app on macOS 14–26.
 - Confirm that self-signed certificate signing keeps TCC permissions across updates on macOS 14–26.
+  - macOS 26.6: signing with the "Flick Signing" cert gives a designated requirement of bundle ID + certificate leaf, and Accessibility survived rebuilds with changed code. An entry granted to an older ad-hoc build doesn't match and must be cleared first (`tccutil reset Accessibility io.github.on-a-scale-of-1-to-10.flick`). Still to check: macOS 14/15, and an update installed over an older copy on a teammate's Mac.
 - Check that Accessibility can reliably identify the file under the cursor in icon, list, column and gallery views and on the Desktop.
 - Liquid Glass needs the macOS 26 SDK (Xcode 26). The build Mac currently has only Command Line Tools (Swift 5.10, macOS 14.4 SDK), so until Xcode is installed the menu uses the `NSVisualEffectView` fallback everywhere.
