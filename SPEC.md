@@ -154,6 +154,7 @@ YouTube reference bitrates (SDR, from YouTube's published upload guidance):
 - **HEIC → JPG**
 - **Strip metadata** (no resize; original to the Trash). Keeps only the orientation tag. Lossless for PNG/TIFF; JPEG/HEIC are re-encoded at 95%.
 - **Remove background:** Vision foreground mask → transparent PNG, on-device.
+- **Markup** (single image; added 2026-12-12): a small Flick window over the image with pen, arrow, rectangle, ellipse and text, six colours, undo (⌘Z). Keys: P/A/R/O/T pick tools, Return saves, Escape cancels. Saves a full-resolution copy `<name>_markup.jpg` (PNG if the source is PNG or has transparency); the original is untouched. Marks can't be moved or edited after drawing; undo instead.
 
 ### PDF
 - **Merge selected PDFs** (in Finder selection order; option to sort by name).

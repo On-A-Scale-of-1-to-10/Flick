@@ -27,6 +27,7 @@ Updating: run the install line again, or use **Check for Updates…** in the men
 - **⌃⌥Space** opens the ring for the Finder selection, for trackpads.
 - Holding on a selected file acts on the whole selection, as right-click does. Mixed selections show one slice per type.
 - Cropping one image opens a small window with the box placed on the subject: drag it, drag a corner to resize, Return to save. Hold **⌥** while choosing to skip the window and save the automatic framing. Batches are always automatic.
+- **Markup** (one image) opens a small window to draw, add arrows, rectangles, ellipses and text. Return saves a `_markup` copy.
 - Output goes next to the original (`Clip_youtube.mp4`, `Shot_email.jpg`) and never overwrites anything. Strip metadata replaces the file and moves the original to the Trash.
 - Click the menu-bar icon to see jobs, time left, and cancel.
 

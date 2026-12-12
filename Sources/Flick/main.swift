@@ -127,6 +127,11 @@ if let i = args.firstIndex(of: "--debug-ax") {
     exit(0)
 }
 
+if let i = args.firstIndex(of: "--debug-markup") {
+    MainActor.assumeIsolated { MarkupPanel.snapshot(URL(fileURLWithPath: args[i + 2]), to: URL(fileURLWithPath: args[i + 1])) }
+    exit(0)
+}
+
 if let i = args.firstIndex(of: "--debug-crop") {
     let a = Array(args[(i + 1)...])
     CropPanel.snapshot(URL(fileURLWithPath: a[1]), width: Int(a[2])!, height: Int(a[3])!, to: URL(fileURLWithPath: a[0]))
@@ -156,6 +161,7 @@ if args.contains("--self-test") {
     MediaActions.selfTest()
     DocumentActions.selfTest()
     CropPanel.selfTest()
+    MarkupPanel.selfTest()
     Updater.selfTest()
     exit(0)
 }

@@ -35,12 +35,16 @@ enum Rings {
         switch kind {
         case .image:
             r.add(ImageActions.emailReady, at: .top)
-            r.submenu("Crop", symbol: "crop", at: .left, preview: files.count > 1 ? "Automatic, centred on the subject" : "⌥ to adjust", cropRing(files))
+            r.submenu("Crop", symbol: "crop", at: .left, preview: files.count > 1 ? "Automatic, centred on the subject" : "Frame it yourself · ⌥ for automatic", cropRing(files))
             r.add(ImageActions.removeBackground, at: .right)
             if files.contains(where: { !["jpg", "jpeg"].contains($0.pathExtension.lowercased()) }) {
                 r.add(ImageActions.toJPEG, at: .topRight)
             }
             r.add(ImageActions.stripMetadata, at: .topLeft)
+            if files.count == 1 {
+                r.items.append(RadialItem(position: .bottomRight, title: "Markup", symbol: "pencil.tip.crop.circle",
+                                          preview: "Draw, arrows, shapes, text → _markup copy", kind: .run { MarkupPanel.shared.open(files[0]) }))
+            }
         case .video:
             r.custom(ring: "video.main")
             r.submenu("Compress", symbol: "arrow.down.circle", at: .right, preview: "To a file size", RingBuilder.ring(files, kind, title: "Compress to") {
