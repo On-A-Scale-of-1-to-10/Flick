@@ -301,12 +301,17 @@ extension RadialMenu {
             try? data.write(to: out)
             print(out.path)
         }
+        func walk(_ ring: Ring, _ out: URL) {
+            for item in ring.items {
+                guard case .open(let sub) = item.kind else { continue }
+                let name = item.title.filter { $0.isLetter || $0.isNumber }
+                let subURL = out.deletingPathExtension().appendingPathExtension("\(name).png")
+                render(sub, hovered: nil, subURL)
+                walk(sub, subURL)
+            }
+        }
         let root = Rings.root(for: files)
         render(root, hovered: root.items.first?.position, url)
-        for item in root.items {
-            guard case .open(let sub) = item.kind else { continue }
-            let name = item.title.filter { $0.isLetter || $0.isNumber }
-            render(sub, hovered: nil, url.deletingPathExtension().appendingPathExtension("\(name).png"))
-        }
+        walk(root, url)
     }
 }

@@ -5,21 +5,24 @@ import Vision
 enum CropActions {
     struct Preset {
         let id: String, title: String, width: Int, height: Int
+        /// Instagram feed sizes share a submenu so the Crop ring stays within 8 slices.
+        var instagram = false
     }
 
-    // Sizes from SPEC §5; not yet re-checked against the platforms' current specs (SPEC §9).
+    // Sizes from SPEC §5; checked against current guides on 2026-12-12 (SPEC §9).
     static let presets: [Preset] = [
-        Preset(id: "ig-square", title: "Instagram square", width: 1080, height: 1080),
-        Preset(id: "ig-portrait", title: "Instagram portrait", width: 1080, height: 1350),
+        Preset(id: "ig-square", title: "Square", width: 1080, height: 1080, instagram: true),
+        Preset(id: "ig-portrait", title: "Portrait 4:5", width: 1080, height: 1350, instagram: true),
+        Preset(id: "ig-3x4", title: "Portrait 3:4", width: 1080, height: 1440, instagram: true),
         Preset(id: "story", title: "Story / Reel", width: 1080, height: 1920),
         Preset(id: "yt-thumb", title: "YouTube thumbnail", width: 1280, height: 720),
-        Preset(id: "link", title: "LinkedIn / X link", width: 1200, height: 627),
+        Preset(id: "link", title: "LinkedIn / X link", width: 1200, height: 630),
         Preset(id: "x-image", title: "LinkedIn / X image", width: 1600, height: 900),
         Preset(id: "fb-cover", title: "Facebook cover", width: 1640, height: 624),
     ]
 
     static func action(_ p: Preset) -> Action {
-        Action(id: "image.crop.\(p.id)", title: p.title, symbol: "crop", preview: "→ \(p.width)×\(p.height)", queue: .parallel, perform: {
+        Action(id: "image.crop.\(p.id)", title: p.instagram ? "Instagram \(p.title.lowercased())" : p.title, symbol: "crop", preview: "→ \(p.width)×\(p.height)", queue: .parallel, perform: {
             try crop($0, width: p.width, height: p.height, rect: nil)
         })
     }

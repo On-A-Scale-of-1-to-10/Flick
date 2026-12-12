@@ -71,19 +71,23 @@ enum Rings {
     }
 
     static func cropRing(_ files: [URL]) -> Ring {
-        var r = RingBuilder(files: files, kind: .image)
-        for (preset, position) in zip(CropActions.presets, SlicePosition.allCases) {
+        // ⌥ opens the adjust panel for a single image; batches are always automatic (SPEC §5).
+        func slice(_ preset: CropActions.Preset, at position: SlicePosition) -> RadialItem {
             let action = CropActions.action(preset)
-            // ⌥ opens the adjust panel for a single image; batches are always automatic (SPEC §5).
-            r.items.append(RadialItem(position: position, title: preset.title, symbol: "crop", preview: action.preview, kind: .run {
+            return RadialItem(position: position, title: preset.title, symbol: "crop", preview: action.preview, kind: .run {
                 if files.count == 1, NSEvent.modifierFlags.contains(.option) {
                     CropPanel.shared.open(files[0], width: preset.width, height: preset.height)
                 } else {
                     RingBuilder.submit(action, files, kind: .image)
                 }
-            }))
+            })
         }
-        r.items.append(RadialItem(position: .topLeft, title: "Custom…", symbol: "slider.horizontal.3", preview: "W × H or a ratio", kind: .run {
+        let instagram = CropActions.presets.filter(\.instagram)
+        let others = CropActions.presets.filter { !$0.instagram }
+        var items = [RadialItem(position: .top, title: "Instagram", symbol: "camera", preview: "Square, 4:5 or 3:4",
+                                kind: .open(Ring(title: "Instagram", items: zip(instagram, [SlicePosition.top, .right, .left]).map(slice))))]
+        items += zip(others, [SlicePosition.topRight, .right, .bottomRight, .bottom, .bottomLeft]).map(slice)
+        items.append(RadialItem(position: .left, title: "Custom…", symbol: "slider.horizontal.3", preview: "W × H or a ratio", kind: .run {
             guard let (w, h) = CropPanel.askSize() else { return }
             if files.count == 1, NSEvent.modifierFlags.contains(.option) {
                 CropPanel.shared.open(files[0], width: w, height: h)
@@ -91,7 +95,7 @@ enum Rings {
                 RingBuilder.submit(CropActions.custom(width: w, height: h), files, kind: .image)
             }
         }))
-        return Ring(title: "Crop", items: r.items)
+        return Ring(title: "Crop", items: items)
     }
 
     /// Kind-specific extras plus the any-file actions.

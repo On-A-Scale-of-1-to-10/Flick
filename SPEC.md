@@ -145,10 +145,10 @@ YouTube reference bitrates (SDR, from YouTube's published upload guidance):
   - **Default (quick flick):** automatic crop centered on the subject or face via **Vision** saliency/face detection. Saved immediately, no UI.
   - **⌥ + choose:** opens a small floating crop panel with the box pre-placed (drag to adjust, Return to save, Escape to cancel).
   - **Batches are always automatic.**
-  - Presets (**check each against the platform's current specs before building**):
-    - Instagram square 1080×1080, portrait 1080×1350, story/Reel 1080×1920
+  - Presets (checked 2026-12-12, see §9):
+    - Instagram square 1080×1080, portrait 4:5 1080×1350, portrait 3:4 1080×1440 (these three share an "Instagram ›" submenu so the Crop ring stays within 8 slices), story/Reel 1080×1920
     - YouTube thumbnail 1280×720
-    - LinkedIn / X 1200×627, 1600×900
+    - LinkedIn / X link 1200×630, image 1600×900
     - Facebook cover 1640×624
     - **Custom…** (W×H or ratio)
 - **HEIC → JPG**
@@ -221,7 +221,8 @@ Trim (needs a panel) · Captions/.srt via on-device Whisper (~500 MB model) · O
 
 ## 9. Open items to verify during build
 - Confirm the social crop sizes against each platform's current specs.
-  - 2026-12-12 web check (mostly third-party guides, not platform pages): Instagram 1080×1080, 1080×1350 and 1080×1920 confirmed, though some 2026 guides now recommend 3:4 (1080×1440) for portrait. YouTube thumbnail 1280×720 confirmed on YouTube Help. Link previews are usually given as 1200×630 (1.91:1) rather than 1200×627. Facebook's cover is shown at 851×315; 1640×624 and X 1600×900 weren't confirmed. Sizes left unchanged pending your call.
+  - 2026-12-12 web check (mostly third-party guides, not platform pages): Instagram 1080×1080, 1080×1350 and 1080×1920 confirmed, though some 2026 guides now recommend 3:4 (1080×1440) for portrait. YouTube thumbnail 1280×720 confirmed on YouTube Help. Link previews are usually given as 1200×630 (1.91:1) rather than 1200×627. Facebook's cover is shown at 851×315; 1640×624 and X 1600×900 weren't confirmed.
+  - Decided: link preset changed to 1200×630, Instagram 3:4 (1080×1440) added, Facebook 1640×624 and X 1600×900 kept as they are.
 - Confirm "Flick" doesn't clash with existing macOS apps or GitHub projects.
 - Confirm that Keynote/Pages hidden launch + Apple Events export never activates the app on macOS 14–26.
 - Confirm that self-signed certificate signing keeps TCC permissions across updates on macOS 14–26.
