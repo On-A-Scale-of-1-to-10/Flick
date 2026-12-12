@@ -1,0 +1,30 @@
+{
+  "name": "Thumbnail",
+  "icon": "photo.on.rectangle",
+  "types": [
+    "public.movie",
+    "mxf",
+    "mkv",
+    "avi"
+  ],
+  "ring": "video.main",
+  "position": "left",
+  "queue": "parallel",
+  "suffix": "_thumb",
+  "ext": "jpg",
+  "preview": "\u2192 JPEG of the middle frame",
+  "command": [
+    "ffmpeg",
+    "-ss",
+    "{half_duration}",
+    "-i",
+    "{input}",
+    "-frames:v",
+    "1",
+    "-vf",
+    "bwdif=mode=send_frame:deint=interlaced",
+    "-q:v",
+    "2",
+    "{output}"
+  ]
+}

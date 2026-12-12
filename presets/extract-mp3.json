@@ -1,0 +1,27 @@
+{
+  "name": "MP3 320k",
+  "icon": "music.note",
+  "types": [
+    "public.movie",
+    "mxf",
+    "mkv",
+    "avi"
+  ],
+  "ring": "video.audio",
+  "suffix": "",
+  "ext": "mp3",
+  "preview": "\u2192 MP3, 320 kbps",
+  "command": [
+    "ffmpeg",
+    "-i",
+    "{input}",
+    "-map",
+    "0:a:0",
+    "-vn",
+    "-c:a",
+    "libmp3lame",
+    "-b:a",
+    "320k",
+    "{output}"
+  ]
+}

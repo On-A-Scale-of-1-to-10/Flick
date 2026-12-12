@@ -1,0 +1,30 @@
+{
+  "name": "ProRes Proxy",
+  "icon": "film.stack",
+  "types": [
+    "public.movie",
+    "mxf",
+    "mkv",
+    "avi"
+  ],
+  "ring": "video.more",
+  "suffix": "_proxy",
+  "ext": "mov",
+  "preview": "\u2192 ProRes 422 Proxy for editing",
+  "command": [
+    "ffmpeg",
+    "-i",
+    "{input}",
+    "-map",
+    "0:v:0",
+    "-map",
+    "0:a:0?",
+    "-c:v",
+    "prores_videotoolbox",
+    "-profile:v",
+    "proxy",
+    "-c:a",
+    "pcm_s16le",
+    "{output}"
+  ]
+}

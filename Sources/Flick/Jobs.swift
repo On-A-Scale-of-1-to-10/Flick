@@ -78,6 +78,8 @@ final class JobContext {
     var inputs: [URL] { job.inputs }
     private(set) var outputs: [URL] = []
     private(set) var logText = ""
+    /// The end of the last tool's stderr (ffmpeg prints its analysis there).
+    private(set) var lastStderr = ""
     private let onProgress: (Double) -> Void
 
     fileprivate init(job: Job, onProgress: @escaping (Double) -> Void) {
@@ -171,6 +173,7 @@ final class JobContext {
         try checkCancelled()
 
         let errText = String(decoding: stderr.suffix(4000), as: UTF8.self)
+        lastStderr = errText
         if !errText.isEmpty { log(errText) }
         guard p.terminationStatus == 0 else {
             let lastLine = errText.split(separator: "\n").last.map(String.init) ?? "exit code \(p.terminationStatus)"

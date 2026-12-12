@@ -1,0 +1,25 @@
+{
+  "name": "WAV",
+  "icon": "waveform",
+  "types": [
+    "public.movie",
+    "mxf",
+    "mkv",
+    "avi"
+  ],
+  "ring": "video.audio",
+  "suffix": "",
+  "ext": "wav",
+  "preview": "\u2192 24-bit WAV",
+  "command": [
+    "ffmpeg",
+    "-i",
+    "{input}",
+    "-map",
+    "0:a:0",
+    "-vn",
+    "-c:a",
+    "pcm_s24le",
+    "{output}"
+  ]
+}

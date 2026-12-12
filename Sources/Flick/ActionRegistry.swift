@@ -6,16 +6,22 @@ enum ActionRegistry {
         [ImageActions.emailReady, ImageActions.toJPEG, ImageActions.stripMetadata, ImageActions.removeBackground,
          FileActions.mergePDFs, FileActions.mergePDFsByName, FileActions.compressPDF, FileActions.zip, FileActions.copyPaths]
             + CropActions.presets.map(CropActions.action)
+            + [MediaActions.compress(megabytes: 25), MediaActions.compress(megabytes: 100), MediaActions.compressCustom,
+               MediaActions.loudness(-14, title: "−14 LUFS"), MediaActions.loudness(-23, title: "−23 LUFS")]
     }
 
+    static var all: [Action] { builtIns + CustomActionStore.shared.actions.map(\.action) }
+
     static func find(_ id: String) -> Action? {
-        builtIns.first { $0.id == id }
+        all.first { $0.id == id }
     }
 
     /// `Flick --run <action-id> <file>…`: runs one action synchronously and prints what it made. Exit 1 on failure.
     static func runFromCommandLine(_ args: [String]) -> Int32 {
+        CustomActionStore.shared.reload()
+        CustomActionStore.shared.errors.forEach { print("warning: \($0)") }
         guard args.count >= 2, let action = find(args[0]) else {
-            print("usage: Flick --run <action-id> <file>…\nactions: \(builtIns.map(\.id).joined(separator: " "))")
+            print("usage: Flick --run <action-id> <file>…\nactions: \(all.map(\.id).joined(separator: " "))")
             return 2
         }
         let files = args.dropFirst().map { URL(fileURLWithPath: $0).standardizedFileURL }

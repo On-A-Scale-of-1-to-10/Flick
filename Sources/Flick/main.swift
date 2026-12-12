@@ -72,6 +72,9 @@ if CommandLine.arguments.contains("--self-test") {
     SlicePosition.selfTest()
     Output.selfTest()
     CropActions.selfTest()
+    MediaInfo.selfTest()
+    CustomAction.selfTest()
+    MediaActions.selfTest()
     exit(0)
 }
 
