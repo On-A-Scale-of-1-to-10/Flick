@@ -127,6 +127,12 @@ if let i = args.firstIndex(of: "--debug-ax") {
     exit(0)
 }
 
+if let i = args.firstIndex(of: "--debug-crop") {
+    let a = Array(args[(i + 1)...])
+    CropPanel.snapshot(URL(fileURLWithPath: a[1]), width: Int(a[2])!, height: Int(a[3])!, to: URL(fileURLWithPath: a[0]))
+    exit(0)
+}
+
 if let i = args.firstIndex(of: "--debug-ring") {
     Prefs.registerDefaults()
     CustomActionStore.shared.reload()

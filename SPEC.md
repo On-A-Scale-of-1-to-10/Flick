@@ -63,7 +63,7 @@ The first launch includes an onboarding step that walks through granting these.
   - **Left:** crop/trim
   - **Bottom:** More…
 - Strong highlight on the hovered slice. Appear/transition animation ~120 ms.
-- **Modifier:** holding **⌥** while choosing an action opens its adjust panel where one exists (currently crop).
+- **Modifier:** holding **⌥** while choosing an action skips its adjust panel where one exists (currently crop) and saves straight away.
 - **Repeat last action:** shown as a "Repeat: <action>" slice in the More… / Any file ring when the last action fits the new target. *Deviation, needs your call:* "flick toward the center" can't be told apart from "tap (release in the hub) keeps the menu open", so the center gesture isn't used for repeat.
 
 ---
@@ -142,8 +142,8 @@ YouTube reference bitrates (SDR, from YouTube's published upload guidance):
   - **Keep transparency** (never flatten to black).
   - Size cap and quality are configurable in Settings.
 - **Crop:**
-  - **Default (quick flick):** automatic crop centered on the subject or face via **Vision** saliency/face detection. Saved immediately, no UI.
-  - **⌥ + choose:** opens a small floating crop panel with the box pre-placed (drag to adjust, Return to save, Escape to cancel).
+  - **Default (single image):** opens a small floating crop window with the box pre-placed on the subject or face (**Vision** saliency/face detection). Drag to move, drag a corner to resize (ratio locked), Return to save, Escape to cancel. *Changed 2026-12-12 at your request; this was the ⌥ behaviour.*
+  - **⌥ + choose:** saves the automatic framing immediately, no UI.
   - **Batches are always automatic.**
   - Presets (checked 2026-12-12, see §9):
     - Instagram square 1080×1080, portrait 4:5 1080×1350, portrait 3:4 1080×1440 (these three share an "Instagram ›" submenu so the Crop ring stays within 8 slices), story/Reel 1080×1920

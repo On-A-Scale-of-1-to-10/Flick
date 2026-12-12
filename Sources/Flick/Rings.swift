@@ -71,11 +71,11 @@ enum Rings {
     }
 
     static func cropRing(_ files: [URL]) -> Ring {
-        // ⌥ opens the adjust panel for a single image; batches are always automatic (SPEC §5).
+        // A single image opens the framing window (⌥ saves the automatic framing); batches are always automatic (SPEC §5).
         func slice(_ preset: CropActions.Preset, at position: SlicePosition) -> RadialItem {
             let action = CropActions.action(preset)
             return RadialItem(position: position, title: preset.title, symbol: "crop", preview: action.preview, kind: .run {
-                if files.count == 1, NSEvent.modifierFlags.contains(.option) {
+                if files.count == 1, !NSEvent.modifierFlags.contains(.option) {
                     CropPanel.shared.open(files[0], width: preset.width, height: preset.height)
                 } else {
                     RingBuilder.submit(action, files, kind: .image)
@@ -89,7 +89,7 @@ enum Rings {
         items += zip(others, [SlicePosition.topRight, .right, .bottomRight, .bottom, .bottomLeft]).map(slice)
         items.append(RadialItem(position: .left, title: "Custom…", symbol: "slider.horizontal.3", preview: "W × H or a ratio", kind: .run {
             guard let (w, h) = CropPanel.askSize() else { return }
-            if files.count == 1, NSEvent.modifierFlags.contains(.option) {
+            if files.count == 1, !NSEvent.modifierFlags.contains(.option) {
                 CropPanel.shared.open(files[0], width: w, height: h)
             } else {
                 RingBuilder.submit(CropActions.custom(width: w, height: h), files, kind: .image)

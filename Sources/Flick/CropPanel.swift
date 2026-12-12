@@ -1,7 +1,7 @@
 import AppKit
 
-/// The ⌥ crop panel (SPEC §5): the box starts where automatic crop would put it; drag to move, drag the corner to
-/// resize (aspect locked), Return saves, Escape cancels. It's the one Flick window that takes focus.
+/// The crop window (SPEC §5): the box starts where automatic crop would put it; drag to move, drag the corner to
+/// resize, drag outside it to draw a new one (ratio locked). Return saves, Escape cancels. The one Flick window that takes focus.
 final class CropPanel: NSObject, NSWindowDelegate {
     static let shared = CropPanel()
     private var panel: NSPanel?
@@ -18,7 +18,7 @@ final class CropPanel: NSObject, NSWindowDelegate {
 
         let view = CropView(image: full, aspect: aspect, rect: start)
         let screen = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1200, height: 800)
-        let scale = min(screen.width * 0.7 / imageSize.width, screen.height * 0.7 / imageSize.height, 1)
+        let scale = min(min(screen.width * 0.6, 900) / imageSize.width, min(screen.height * 0.6, 700) / imageSize.height, 1)
         let size = CGSize(width: imageSize.width * scale, height: imageSize.height * scale)
 
         let p = NSPanel(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .utilityWindow], backing: .buffered, defer: false)
@@ -26,6 +26,7 @@ final class CropPanel: NSObject, NSWindowDelegate {
         p.contentView = view
         p.isReleasedWhenClosed = false
         p.level = .floating
+        p.hidesOnDeactivate = false  // otherwise clicking another app hides it with the crop still pending
         p.delegate = self
         p.center()
         view.onDone = { [weak self, weak p] save in
@@ -44,6 +45,20 @@ final class CropPanel: NSObject, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
         p.makeKeyAndOrderFront(nil)
         p.makeFirstResponder(view)
+    }
+
+    /// `Flick --debug-crop out.png image W H`: renders the window's contents offscreen.
+    static func snapshot(_ file: URL, width: Int, height: Int, to out: URL) {
+        guard let img = try? ImageActions.load(file), let full = try? ImageActions.oriented(img, maxSide: 2400) else { return }
+        let size = CGSize(width: full.width, height: full.height)
+        let aspect = Double(width) / Double(height)
+        let view = CropView(image: full, aspect: aspect, rect: CropActions.cropRect(image: size, aspect: aspect, focus: CropActions.focusPoint(full)))
+        let k = min(900 / size.width, 700 / size.height, 1)
+        view.frame = CGRect(x: 0, y: 0, width: size.width * k, height: size.height * k)
+        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: rep)
+        try? rep.representation(using: .png, properties: [:])?.write(to: out)
+        print(out.path)
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -128,8 +143,13 @@ private final class CropView: NSView {
         let p = convert(event.locationInWindow, from: nil)
         let box = viewRect
         let onHandle = abs(p.x - box.maxX) < 16 && abs(p.y - box.maxY) < 16
-        guard onHandle || box.contains(p) else { return }
-        dragStart = (p, rect, onHandle)
+        if onHandle || box.contains(p) {
+            dragStart = (p, rect, onHandle)
+        } else {
+            // Outside the box: start a new one here and grow it from its corner.
+            let origin = CGPoint(x: p.x / scale, y: p.y / scale)
+            dragStart = (p, CGRect(origin: origin, size: CGSize(width: 40, height: 40 / CGFloat(aspect))), true)
+        }
     }
 
     override func mouseDragged(with event: NSEvent) {
@@ -140,6 +160,7 @@ private final class CropView: NSView {
         var r = start.rect
         if start.resizing {
             var width = max(40, min(r.width + max(dx, dy * CGFloat(aspect)), w - r.minX))
+            if r.minY + 40 / CGFloat(aspect) > h { r.origin.y = h - 40 / CGFloat(aspect) }
             var height = width / CGFloat(aspect)
             if r.minY + height > h {
                 height = h - r.minY

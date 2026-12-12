@@ -26,7 +26,7 @@ Updating: run the install line again, or use **Check for Updates…** in the men
 - **Let go in the middle** to keep the ring open: click a slice, or use the arrow keys or 1–8 then Return. Escape or a click elsewhere closes it; the centre goes back from a submenu.
 - **⌃⌥Space** opens the ring for the Finder selection, for trackpads.
 - Holding on a selected file acts on the whole selection, as right-click does. Mixed selections show one slice per type.
-- Hold **⌥** while choosing a crop size to adjust the box before saving.
+- Cropping one image opens a small window with the box placed on the subject: drag it, drag a corner to resize, Return to save. Hold **⌥** while choosing to skip the window and save the automatic framing. Batches are always automatic.
 - Output goes next to the original (`Clip_youtube.mp4`, `Shot_email.jpg`) and never overwrites anything. Strip metadata replaces the file and moves the original to the Trash.
 - Click the menu-bar icon to see jobs, time left, and cancel.
 
