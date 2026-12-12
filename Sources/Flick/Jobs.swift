@@ -97,6 +97,13 @@ final class JobContext {
         onProgress(min(max(fraction, 0), 1))
     }
 
+    /// Shown with the "done" notification ("missing fonts: Gotham").
+    private(set) var warnings: [String] = []
+    func warn(_ text: String) {
+        warnings.append(text)
+        log("warning: \(text)")
+    }
+
     func log(_ line: String) {
         logText += line + "\n"
     }
@@ -228,6 +235,12 @@ final class JobCenter {
         changed()
     }
 
+    /// Whether jobs of this class are queued (and, unless excluded, running). Safe from any thread.
+    func hasPending(_ queue: QueueClass, excludingRunning: Bool) -> Bool {
+        let count = queues[queue]!.operationCount
+        return excludingRunning ? count > 1 : count > 0
+    }
+
     func cancelAll() {
         jobs.forEach { $0.cancel() }
     }
@@ -260,7 +273,7 @@ final class JobCenter {
         DispatchQueue.main.async { [self] in
             jobs.removeAll { $0 === job }
             if !jobs.contains(where: { $0.action.queue == .serial }) { holdSleep(false) }
-            batch.finish(job: job, outputs: ctx.outputs, error: error, log: ctx.logText)
+            batch.finish(job: job, outputs: ctx.outputs, error: error, log: ctx.logText, warnings: ctx.warnings)
             changed()
         }
     }
@@ -301,14 +314,16 @@ private final class Batch {
     private var outputs: [URL] = []
     private var failures: [(Job, Error, String)] = []
     private var cancelled = 0
+    private var warnings: [String] = []
 
     init(action: Action, total: Int) {
         self.action = action
         self.total = total
     }
 
-    func finish(job: Job, outputs: [URL], error: Error?, log: String) {
+    func finish(job: Job, outputs: [URL], error: Error?, log: String, warnings: [String]) {
         done += 1
+        self.warnings += warnings.filter { !self.warnings.contains($0) }
         if let error {
             if error is CancellationError { cancelled += 1 } else { failures.append((job, error, log)) }
         } else {
@@ -324,7 +339,8 @@ private final class Batch {
         let succeeded = total - failures.count - cancelled
         if succeeded > 0 && !outputs.isEmpty {
             let what = outputs.count == 1 ? outputs[0].lastPathComponent : "\(succeeded) \(succeeded == 1 ? "file" : "files")"
-            Notifier.post(title: "\(what) done", body: action.title, reveal: outputs)
+            let body = warnings.isEmpty ? action.title : "\(action.title) · \(warnings.joined(separator: "; "))"
+            Notifier.post(title: "\(what) done", body: body, reveal: outputs)
         }
     }
 }

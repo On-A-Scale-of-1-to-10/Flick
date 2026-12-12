@@ -5,7 +5,7 @@ enum ActionRegistry {
     static var builtIns: [Action] {
         [ImageActions.emailReady, ImageActions.toJPEG, ImageActions.stripMetadata, ImageActions.removeBackground,
          FileActions.mergePDFs, FileActions.mergePDFsByName, FileActions.compressPDF, FileActions.zip, FileActions.copyPaths]
-            + CropActions.presets.map(CropActions.action)
+            + CropActions.presets.map(CropActions.action) + [DocumentActions.toPDF]
             + [MediaActions.compress(megabytes: 25), MediaActions.compress(megabytes: 100), MediaActions.compressCustom,
                MediaActions.loudness(-14, title: "−14 LUFS"), MediaActions.loudness(-23, title: "−23 LUFS")]
     }

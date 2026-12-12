@@ -75,6 +75,7 @@ if CommandLine.arguments.contains("--self-test") {
     MediaInfo.selfTest()
     CustomAction.selfTest()
     MediaActions.selfTest()
+    DocumentActions.selfTest()
     exit(0)
 }
 
