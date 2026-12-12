@@ -220,7 +220,6 @@ final class JobCenter {
     }
 
     func submit(_ action: Action, files: [URL]) {
-        Prefs.lastActionID = action.id
         if let immediate = action.immediate {
             immediate(files)
             return

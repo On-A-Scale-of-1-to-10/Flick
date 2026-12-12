@@ -5,9 +5,9 @@ import Vision
 
 /// Image actions (SPEC §5): email-ready, crop, HEIC → JPG, strip metadata, remove background.
 enum ImageActions {
-    static let emailReady = Action(
+    static var emailReady: Action { Action(
         id: "image.email", title: "Email-ready", symbol: "envelope",
-        preview: "→ \(Prefs.emailMaxDimension) px, ~\(Prefs.emailTargetKB) KB", queue: .parallel, perform: makeEmailReady)
+        preview: "→ \(Prefs.emailMaxDimension) px, under ~\(Prefs.emailTargetKB) KB", queue: .parallel, perform: makeEmailReady) }
 
     static let toJPEG = Action(id: "image.jpeg", title: "HEIC → JPG", symbol: "photo.badge.arrow.down",
                                preview: "→ JPEG, keeps metadata", queue: .parallel, perform: makeJPEG)
