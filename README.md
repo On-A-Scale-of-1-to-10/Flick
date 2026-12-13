@@ -60,8 +60,12 @@ open build/Flick.app
 ```
 
 - **Signing:** builds are signed with a self-signed code-signing certificate named **Flick Signing**, made in Certificate Assistant (`/System/Library/CoreServices/Certificate Assistant.app` → Create a Certificate…, Identity Type: Self Signed Root, Certificate Type: Code Signing). A stable certificate keeps macOS permissions across builds and updates; without it the script signs ad hoc and Accessibility has to be granted again after every build. **Back the certificate up** (export a .p12 from Keychain Access): every release must be signed with it.
-- **ffmpeg:** releases bundle a static arm64 ffmpeg and ffprobe: `FFMPEG_DIR=/path/to/them ./scripts/build-app.sh`. Without it, dev builds use Homebrew's ffmpeg.
-- **Release:** bump the version in `Resources/Info.plist`, then `FFMPEG_DIR=… ./scripts/release.sh`, check the zip, and `./scripts/release.sh --publish`.
+- **ffmpeg:** releases bundle a static arm64 ffmpeg and ffprobe built from pinned sources by `./scripts/build-ffmpeg.sh` (ffmpeg 9.1 + x264 + LAME, about 10 minutes, output in `build/ffmpeg`). Without it, dev builds use Homebrew's ffmpeg.
+- **Release:** bump the version in `Resources/Info.plist`, then `FFMPEG_DIR=build/ffmpeg ./scripts/release.sh`, check the zip, and `./scripts/release.sh --publish` (uploads that same zip; commit and push first).
+
+## Licence
+
+GPL-3.0. Releases bundle ffmpeg (GPL build), x264 (GPL) and LAME (LGPL); see [Resources/THIRD-PARTY.txt](Resources/THIRD-PARTY.txt) for versions and source links.
 
 Developer checks, all run against the built binary:
 

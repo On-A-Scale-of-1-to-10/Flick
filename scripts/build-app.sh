@@ -16,6 +16,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Flick"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp -R presets "$APP/Contents/Resources/presets"
+cp Resources/THIRD-PARTY.txt LICENSE "$APP/Contents/Resources/"
 
 if [ -n "${FFMPEG_DIR:-}" ]; then
     mkdir -p "$APP/Contents/Resources/bin"

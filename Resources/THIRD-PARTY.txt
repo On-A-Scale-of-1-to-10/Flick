@@ -1,0 +1,13 @@
+Flick is free software under the GNU General Public License v3.0 (see LICENSE).
+
+Release builds bundle these programs in Flick.app/Contents/Resources/bin:
+
+  ffmpeg and ffprobe 9.1 (https://ffmpeg.org), built with --enable-gpl, licensed under the GNU GPL v2 or later
+    source: https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
+  libx264 r3222 (https://www.videolan.org/developers/x264.html), GNU GPL v2 or later
+    source: https://code.videolan.org/videolan/x264, commit b35605ace3ddf7c1a5d67a2eb553f034aef41d55
+  LAME 4.1 (https://lame.sourceforge.io), GNU LGPL v2 or later
+    source: https://downloads.sourceforge.net/project/lame/lame/4.1/lame-4.1.tar.gz
+
+They are built unmodified by scripts/build-ffmpeg.sh in https://github.com/On-A-Scale-of-1-to-10/Flick,
+which lists the exact configure options. Their licences are at https://www.gnu.org/licenses/.

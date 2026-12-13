@@ -15,7 +15,7 @@ curl -fsSL "$url" -o "$tmp/Flick.zip"
 ditto -x -k "$tmp/Flick.zip" "$tmp"
 [ -d "$tmp/Flick.app" ] || { echo "The download didn't contain Flick.app." >&2; exit 1; }
 
-osascript -e 'tell application "Flick" to quit' >/dev/null 2>&1 || true
+if pgrep -xq Flick; then osascript -e 'tell application id "io.github.on-a-scale-of-1-to-10.flick" to quit' >/dev/null 2>&1 || true; sleep 2; fi
 rm -rf /Applications/Flick.app
 mv "$tmp/Flick.app" /Applications/
 open /Applications/Flick.app
